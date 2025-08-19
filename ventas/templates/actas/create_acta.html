@@ -1,0 +1,206 @@
+<h1>Generar Acta de Servicio</h1>
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+
+<form method="POST" novalidate>
+  {% csrf_token %}
+
+  <!-- =======================
+       1) DATOS DEL ACTA
+  ======================== -->
+  <fieldset class="card">
+    <legend>I. Datos del Acta</legend>
+    <div class="grid-two">
+      {{ form.as_p }}
+    </div>
+  </fieldset>
+
+  <!-- =======================
+       2) EQUIPOS (INLINE FORMSET)
+  ======================== -->
+  <fieldset class="card">
+    <legend>III.2 Equipos instalados (I) / retirados (R)</legend>
+
+    {{ equipos.management_form }}
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>I</th><th>R</th><th>Descripción</th><th>Marca</th><th>Modelo</th>
+            <th>Serie</th><th>MAC/PON</th><th>UA</th><th>Datos TV</th>
+            {% if equipos.can_delete %}<th>Eliminar</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in equipos %}
+          <tr>
+            <td>{{ e.label_i }}</td>
+            <td>{{ e.label_r }}</td>
+            <td>{{ e.desc }}</td>
+            <td>{{ e.marca }}</td>
+            <td>{{ e.modelo }}</td>
+            <td>{{ e.serie }}</td>
+            <td>{{ e.mac_pon }}</td>
+            <td>{{ e.ua }}</td>
+            <td>{{ e.datos_tv }}</td>
+            {% if equipos.can_delete %}
+              <td>{{ e.DELETE }}</td>
+            {% endif %}
+            {% for hidden in e.hidden_fields %}{{ hidden }}{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+
+  <!-- =======================
+       3) ACCIONES (INLINE FORMSET)
+  ======================== -->
+  <fieldset class="card">
+    <legend>III.x Acciones realizadas</legend>
+
+    {{ acciones.management_form }}
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Código</th><th>Acción</th>
+            {% if acciones.can_delete %}<th>Eliminar</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in acciones %}
+          <tr>
+            <td>{{ a.codigo }}</td>
+            <td>{{ a.acciones_text }}</td>
+            {% if acciones.can_delete %}
+              <td>{{ a.DELETE }}</td>
+            {% endif %}
+            {% for hidden in a.hidden_fields %}{{ hidden }}{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+
+  <!-- =======================
+       4) FIRMAS (NO SE GUARDAN, SOLO PARA PDF)
+  ======================== -->
+  <fieldset class="card">
+    <legend>VII. Firmas</legend>
+
+    <div class="grid-two">
+      <!-- Firma del Cliente -->
+      <div class="firma-block">
+        <label class="label">Firma del Cliente</label>
+        <div class="canvas-box">
+          <canvas id="canvasCliente" width="500" height="150"></canvas>
+        </div>
+        <div class="firma-actions">
+          <button type="button" class="btn" id="btnClearCliente">Limpiar</button>
+        </div>
+        <!-- Enviado al backend como data:image/png;base64,... -->
+        <input type="hidden" name="firma_cliente_b64" id="firma_cliente_b64">
+      </div>
+
+      <!-- Firma del Técnico -->
+      <div class="firma-block">
+        <label class="label">Firma del Técnico</label>
+        <div class="canvas-box">
+          <canvas id="canvasTecnico" width="500" height="150"></canvas>
+        </div>
+        <div class="firma-actions">
+          <button type="button" class="btn" id="btnClearTecnico">Limpiar</button>
+        </div>
+        <input type="hidden" name="firma_tecnico_b64" id="firma_tecnico_b64">
+      </div>
+    </div>
+
+    <!-- (Opcional) Datos bajo la firma -->
+    <div class="grid-two">
+      <div>
+        <label>Nombre/DNI Cliente</label>
+        <input type="text" name="nombre_dni_cliente" />
+      </div>
+      <div>
+        <label>Nombre/DNI Técnico</label>
+        <input type="text" name="nombre_dni_tecnico" />
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button type="submit" class="btn primary">Generar PDF</button>
+  </div>
+</form>
+
+<!-- ========= Estilos básicos para orden visual ========= -->
+<style>
+  .alert{padding:8px 12px;border-radius:6px;margin:8px 0}
+  .alert-error{background:#ffe6e6;border:1px solid #ff9a9a;color:#a10000}
+  .alert-success{background:#e6ffed;border:1px solid #9affb2;color:#005a1f}
+
+  .card{border:1px solid #ddd;padding:16px;border-radius:10px;margin:16px 0}
+  .grid-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:800px){.grid-two{grid-template-columns:1fr}}
+
+  .table-wrapper{overflow:auto}
+  .table{width:100%;border-collapse:collapse}
+  .table th,.table td{border:1px solid #ccc;padding:6px;text-align:center;vertical-align:middle}
+  .table th{background:#f7f7f7}
+
+  .canvas-box{border:1px solid #444;border-radius:8px;padding:8px;background:#fff}
+  .firma-actions{margin-top:8px}
+  .label{display:block;margin-bottom:6px;font-weight:bold}
+
+  .actions{margin:20px 0;text-align:right}
+  .btn{padding:6px 12px;border:1px solid #999;border-radius:8px;background:#f5f5f5;cursor:pointer}
+  .btn:hover{background:#eee}
+  .btn.primary{background:#0b57d0;border-color:#0b57d0;color:#fff}
+  .btn.primary:hover{background:#0a4cc0}
+  input[type="text"]{width:100%;padding:6px;border:1px solid #ccc;border-radius:6px}
+</style>
+
+<!-- ========= Signature Pad ========= -->
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.6/dist/signature_pad.umd.min.js"></script>
+<script>
+  // Instancias SignaturePad
+  const canvasCliente = document.getElementById('canvasCliente');
+  const padCliente = new SignaturePad(canvasCliente, { minWidth:0.8, maxWidth:2.2 });
+
+  const canvasTecnico = document.getElementById('canvasTecnico');
+  const padTecnico = new SignaturePad(canvasTecnico, { minWidth:0.8, maxWidth:2.2 });
+
+  // Limpiar
+  document.getElementById('btnClearCliente').addEventListener('click', () => padCliente.clear());
+  document.getElementById('btnClearTecnico').addEventListener('click', () => padTecnico.clear());
+
+  // Manejo de envío: pasa Base64 al backend
+  const form = document.querySelector('form');
+  form.addEventListener('submit', (e) => {
+    // Si quieres obligar firma del cliente, descomenta:
+    // if (padCliente.isEmpty()) { alert('La firma del cliente es obligatoria'); e.preventDefault(); return; }
+
+    document.getElementById('firma_cliente_b64').value = padCliente.isEmpty() ? '' : padCliente.toDataURL('image/png');
+    document.getElementById('firma_tecnico_b64').value = padTecnico.isEmpty() ? '' : padTecnico.toDataURL('image/png');
+  });
+
+  // Mejora de nitidez en pantallas retina / responsive
+  function resizeCanvas(canvas, pad) {
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    const width = canvas.clientWidth; // CSS width
+    const height = 150; // alto visual en px
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    canvas.getContext('2d').scale(ratio, ratio);
+    pad.clear();
+  }
+  const onResize = () => { resizeCanvas(canvasCliente, padCliente); resizeCanvas(canvasTecnico, padTecnico); };
+  window.addEventListener('resize', onResize);
+  onResize();
+</script>
